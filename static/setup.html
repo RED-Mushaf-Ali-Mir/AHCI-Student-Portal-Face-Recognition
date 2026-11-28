@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study setup (facilitator)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar"><span class="brand">Study setup — facilitator only</span></header>
+<main>
+<section class="card setup">
+  <h1>Start a session</h1>
+  <label>Participant ID (letters, digits, - or _)
+    <input type="text" id="pid" value="P01" maxlength="20"></label>
+  <div><p class="strong">Condition</p>
+    <div class="radio">
+      <label><input type="radio" name="mode" value="basic"> Basic</label>
+      <label><input type="radio" name="mode" value="guided" checked> Guided</label>
+    </div></div>
+  <label class="check"><input type="checkbox" id="fail" checked>
+    <span>Make the first face sign-in fail (recovery task)</span></label>
+  <button class="btn btn-primary" id="start">Start session</button>
+  <div class="banner info"><span class="icon">i</span>
+    <div><p class="strong">Demo password account</p><p>Student ID: DEMO-001 · Password: demo1234</p></div></div>
+  <h2>Privacy</h2>
+  <button class="btn btn-secondary" id="del-one">Delete this participant's face data</button>
+  <button class="btn btn-secondary" id="del-all">Delete ALL face data</button>
+  <a class="btn-text" href="/api/log.csv">Download study log (CSV)</a>
+  <p class="small" id="msg" aria-live="polite"></p>
+</section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const pid = () => $("#pid").value.trim();
+const ok = () => /^[A-Za-z0-9_-]{1,20}$/.test(pid()) || ($("#msg").textContent = "Invalid participant ID.", false);
+$("#start").onclick = () => {
+  if (!ok()) return;
+  const mode = document.querySelector("input[name=mode]:checked").value;
+  location.href = `/?pid=${encodeURIComponent(pid())}&mode=${mode}&fail=${$("#fail").checked ? 1 : 0}`;
+};
+$("#del-one").onclick = async () => {
+  if (!ok()) return;
+  const r = await (await fetch(`/api/delete?pid=${encodeURIComponent(pid())}`, { method: "POST" })).json();
+  $("#msg").textContent = r.deleted ? `Face data for ${pid()} deleted.` : `No face data stored for ${pid()}.`;
+};
+$("#del-all").onclick = async () => {
+  if (!confirm("Delete face data for ALL participants?")) return;
+  const r = await (await fetch("/api/delete_all", { method: "POST" })).json();
+  $("#msg").textContent = `Deleted ${r.deleted_files} face data file(s).`;
+};
+</script>
+</body>
+</html>
