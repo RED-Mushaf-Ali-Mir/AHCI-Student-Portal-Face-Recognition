@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniPortal (Demo)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="mode-guided">
+
+<header class="topbar">
+  <span class="brand">UniPortal (Demo)</span>
+  <span class="right">
+    <button id="signout" class="btn-text hidden" data-log="sign_out">Sign out</button>
+    <span class="tag">Demo system — not a real university account</span>
+  </span>
+</header>
+
+<!-- Screen-reader announcements (Guided reads guidance aloud here too) -->
+<div id="live" class="sr-only" aria-live="polite"></div>
+
+<main>
+
+<!-- ================= 01 WELCOME ================= -->
+<section id="s-welcome" class="card screen">
+  <div class="card-head">
+    <h1>Sign in to UniPortal</h1>
+    <div class="toggles g-only">
+      <label class="toggle"><input type="checkbox" data-toggle="speech"> Spoken guidance</label>
+      <label class="toggle"><input type="checkbox" data-toggle="hc"> High contrast</label>
+    </div>
+  </div>
+  <p class="b-only">Use your face or your password.</p>
+  <p class="g-only">Choose how you want to sign in. You can switch at any time.</p>
+  <div class="stack">
+    <button class="btn btn-primary" data-go="login" data-log="welcome_face">Sign in with face</button>
+    <p class="small muted g-only">Takes about 5 seconds. Your face data stays on this computer.</p>
+  </div>
+  <button class="btn-text small b-only" data-go="password" data-log="welcome_password">Use password</button>
+  <button class="btn btn-secondary g-only" data-go="password" data-log="welcome_password">Sign in with password</button>
+  <div class="banner info g-only">
+    <span class="icon" aria-hidden="true">i</span>
+    <div><p class="strong">Wearing a niqab, mask or face covering?</p>
+    <p>Password sign-in works the same and is always available.</p></div>
+  </div>
+  <button class="btn-text" data-go="consent" data-log="welcome_setup">First time? Set up face login</button>
+  <button class="btn-text small g-only" data-help>Need help?</button>
+</section>
+
+<!-- ================= 02 CONSENT ================= -->
+<section id="s-consent" class="card screen hidden">
+  <h2 class="b-only">Face login setup</h2>
+  <h1 class="g-only">Before we set up face login</h1>
+  <p class="b-only">We will store a face template to sign you in.</p>
+  <div class="stack g-only">
+    <div class="consent-row"><span class="icon" aria-hidden="true">▤</span><p><span class="strong">What we save:</span> 5 face templates — lists of numbers, not photos.</p></div>
+    <div class="consent-row"><span class="icon" aria-hidden="true">▭</span><p><span class="strong">Where:</span> Only on this computer. Nothing is uploaded.</p></div>
+    <div class="consent-row"><span class="icon" aria-hidden="true">◆</span><p><span class="strong">Why:</span> Only to check it is you when you sign in.</p></div>
+    <div class="consent-row"><span class="icon" aria-hidden="true">✕</span><p><span class="strong">Your control:</span> Delete it any time in Settings. Password sign-in always works.</p></div>
+  </div>
+  <div class="banner info g-only">
+    <span class="icon" aria-hidden="true">i</span>
+    <div><p class="strong">Research demo</p><p>All face data is deleted after your study session.</p></div>
+  </div>
+  <div class="g-only">
+    <button id="details-btn" class="btn-text" aria-expanded="false" data-log="consent_details">More details</button>
+    <p id="details" class="hidden">How it works: the camera finds your face and turns it into 128 numbers. When you sign in, new numbers are compared with your saved ones. Photos are not kept.</p>
+  </div>
+  <label class="check"><input type="checkbox" id="consent-check">
+    <span class="b-only">I agree to the terms</span>
+    <span class="g-only">I understand and agree to face login</span></label>
+  <button id="consent-go" class="btn btn-primary" disabled data-go="enroll" data-log="consent_agree">
+    <span class="b-only">Continue</span><span class="g-only">Agree and continue</span></button>
+  <button class="btn-text b-only" data-go="welcome" data-log="consent_cancel">Cancel</button>
+  <button class="btn btn-secondary g-only" data-go="password" data-log="consent_no_thanks">No thanks, use password</button>
+</section>
+
+<!-- ================= 03 ENROLLMENT ================= -->
+<section id="s-enroll" class="card screen hidden">
+  <div class="card-head">
+    <h2 class="b-only">Capture your face</h2>
+    <h1 class="g-only">Set up face login</h1>
+    <div class="toggles g-only"><label class="toggle"><input type="checkbox" data-toggle="speech"> Spoken guidance</label></div>
+  </div>
+  <p class="g-only">Look at the camera. We take 5 pictures automatically when your face is inside the box.</p>
+  <div class="guidance g-only" data-guidance></div>
+  <div class="camera"><video autoplay playsinline muted></video><canvas></canvas><div class="cam-msg">Starting camera…</div></div>
+  <div class="banner warning g-only hidden" id="enroll-dark">
+    <span class="icon" aria-hidden="true">!</span>
+    <div><p class="strong">Too dark</p><p>Face a light source, like a window or lamp.</p></div>
+  </div>
+  <div class="g-only stack">
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <p class="small" id="enroll-count-g">0 of 5 captured</p>
+  </div>
+  <p class="small b-only" id="enroll-count-b">Captured 0 of 5</p>
+  <button id="capture" class="btn btn-primary b-only" data-log="capture">Capture</button>
+  <p class="small muted g-only">Tip: face a window or lamp. Remove sunglasses.</p>
+  <div class="banner success g-only hidden" id="enroll-done">
+    <span class="icon" aria-hidden="true">✓</span>
+    <div><p class="strong">Face login is ready</p><p>You can delete your face data any time in Settings.</p></div>
+  </div>
+  <button id="enroll-next" class="btn btn-primary g-only hidden" data-go="login" data-log="enroll_go_signin">Go to sign in</button>
+  <button class="btn btn-secondary g-only" id="enroll-skip" data-go="password" data-log="enroll_skip">Skip and use password</button>
+  <button class="btn-text small g-only" data-help>Need help?</button>
+</section>
+
+<!-- ================= 04 FACE LOGIN ================= -->
+<section id="s-login" class="card screen hidden">
+  <div class="card-head">
+    <h2 class="b-only">Face sign-in</h2>
+    <h1 class="g-only">Sign in with your face</h1>
+    <div class="toggles g-only"><label class="toggle"><input type="checkbox" data-toggle="speech"> Spoken guidance</label></div>
+  </div>
+  <div class="guidance g-only" data-guidance></div>
+  <div class="camera"><video autoplay playsinline muted></video><canvas></canvas><div class="cam-msg">Starting camera…</div></div>
+  <p class="small muted g-only">Checking starts automatically. No photo is saved.</p>
+  <button id="verify" class="btn btn-primary b-only" data-log="verify">Verify</button>
+  <button class="btn-text small b-only" data-go="password" data-log="login_password">Use password</button>
+  <button class="btn btn-secondary g-only" data-go="password" data-log="login_password">Sign in with password instead</button>
+  <button class="btn-text small g-only" data-help>Need help?</button>
+</section>
+
+<!-- ================= 05 FAILED ================= -->
+<section id="s-failed" class="card screen hidden">
+  <h2 class="b-only">Face sign-in</h2>
+  <h1 class="g-only">Sign in with your face</h1>
+  <div class="banner error b-only">
+    <span class="icon" aria-hidden="true">✕</span><div><p class="strong">Verification failed.</p></div>
+  </div>
+  <div class="banner g-only" id="fail-banner">
+    <span class="icon" aria-hidden="true" id="fail-icon">✕</span>
+    <div><p class="strong" id="fail-title"></p><p id="fail-help"></p></div>
+  </div>
+  <div class="g-only stack">
+    <p class="strong">What you can do:</p>
+    <ol style="margin:0; padding-left: 24px;">
+      <li>Try again with your face centred and well lit.</li>
+      <li>Sign in with your password.</li>
+    </ol>
+  </div>
+  <button class="btn btn-primary" data-go="login" data-log="try_again">Try again</button>
+  <button class="btn-text small b-only" data-go="password" data-log="failed_password">Use password</button>
+  <button class="btn btn-secondary g-only" data-go="password" data-log="failed_password">Sign in with password instead</button>
+  <p class="small muted g-only" id="attempt-text"></p>
+</section>
+
+<!-- ================= 06 PASSWORD ================= -->
+<section id="s-password" class="card screen hidden">
+  <h2 class="b-only">Sign in with password</h2>
+  <h1 class="g-only">Sign in with password</h1>
+  <div class="banner info g-only hidden" id="pw-redirect">
+    <span class="icon" aria-hidden="true">i</span>
+    <div><p class="strong">Let's use your password</p><p>Face sign-in didn't work after 3 tries. That's okay.</p></div>
+  </div>
+  <form id="pw-form" class="stack" autocomplete="off" novalidate>
+    <label class="field">Student ID <input type="text" id="pw-id" placeholder="e.g. DEMO-001"></label>
+    <label class="field" id="pw-field">Password
+      <span class="pw-wrap"><input type="password" id="pw-pass">
+      <button type="button" id="pw-eye" aria-label="Show password">Show</button></span>
+      <span class="field-error hidden" id="pw-error">✕ Student ID or password is incorrect.</span>
+    </label>
+    <div class="banner info">
+      <span class="icon" aria-hidden="true">i</span>
+      <div><p class="strong">Demo accounts only</p><p>Never enter your real university password here.</p></div>
+    </div>
+    <button type="submit" class="btn btn-primary" data-log="password_submit">Sign in</button>
+  </form>
+  <button class="btn-text b-only" data-go="welcome" data-log="password_back">Back</button>
+  <button class="btn btn-secondary g-only" data-go="login" data-log="password_back_face">Back to face login</button>
+  <button class="btn-text small g-only" data-help>Need help?</button>
+</section>
+
+<!-- ================= 07 HOME & SETTINGS ================= -->
+<section id="s-home" class="home screen hidden">
+  <h1>Welcome, Demo Student</h1>
+  <div class="home-row">
+    <div class="card">
+      <h2>My courses</h2>
+      <div class="placeholder-row"></div><div class="placeholder-row"></div><div class="placeholder-row"></div>
+    </div>
+    <!-- Basic: deletion buried under Account > Advanced -->
+    <div class="card b-only">
+      <h2>Account</h2>
+      <p>Profile</p><p>Notifications</p>
+      <div><p>Advanced</p>
+        <button class="btn-text small" id="b-delete" data-log="open_delete">Remove biometric template</button>
+        <p class="small hidden" id="b-deleted">Template removed.</p>
+      </div>
+    </div>
+    <!-- Guided: face data card visible on home -->
+    <div class="card g-only">
+      <h2>Your face data</h2>
+      <div class="banner success hidden" id="g-deleted">
+        <span class="icon" aria-hidden="true">✓</span>
+        <div><p class="strong">Your face data has been deleted</p><p>Face login is now off. Nothing about your face is stored on this computer.</p></div>
+      </div>
+      <p class="strong" id="face-status">Face login: On</p>
+      <div id="face-info"><p id="face-count">Stored: 5 face templates, only on this computer.</p><p>Added: today</p></div>
+      <button class="btn btn-secondary" id="g-delete" data-log="open_delete">Delete my face data</button>
+      <button class="btn btn-secondary hidden" id="g-setup-again" data-go="consent" data-log="setup_again">Set up face login again</button>
+      <p class="small muted">You can always sign in with your password.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= MODALS ================= -->
+<div id="modal-delete" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="del-title">
+  <div class="modal">
+    <h2 id="del-title"><span class="b-only">Remove template?</span><span class="g-only">Delete your face data?</span></h2>
+    <p class="b-only">This cannot be undone.</p>
+    <p class="g-only">This deletes all 5 face templates from this computer. You can still sign in with your password, and you can set up face login again later.</p>
+    <div class="btns">
+      <button class="btn btn-primary" id="del-confirm" data-log="confirm_delete"><span class="b-only">Remove</span><span class="g-only">Yes, delete my face data</span></button>
+      <button class="btn-text b-only" data-close data-log="cancel_delete">Cancel</button>
+      <button class="btn btn-secondary g-only" data-close data-log="cancel_delete">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-help" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="modal">
+    <h2 id="help-title">Need help?</h2>
+    <p>You can ask the study facilitator at any time. You can also stop the study whenever you want.</p>
+    <div class="btns"><button class="btn btn-primary" data-close data-log="close_help">Close</button></div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
