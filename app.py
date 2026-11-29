@@ -9,6 +9,8 @@ mode 600) and the study log (data/study_log.csv, no images) are stored.
 """
 import argparse
 import csv
+import hmac
+import secrets
 import threading
 import time
 from pathlib import Path
@@ -21,6 +23,9 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 LOG_FILE = DATA / "study_log.csv"
 LOG_FIELDS = ["server_time", "client_ms", "pid", "mode", "screen", "event", "detail"]
+# Who took part (proof for the evaluator). Kept in its own file, never mixed with face data or the log.
+PART_FILE = DATA / "participants.csv"
+PART_FIELDS = ["server_time", "pid", "mode", "name", "roll"]
 
 # Demo account for the password route. Never a real university account.
 DEMO_ID, DEMO_PASSWORD = "DEMO-001", "demo1234"
@@ -28,6 +33,7 @@ DEMO_ID, DEMO_PASSWORD = "DEMO-001", "demo1234"
 app = Flask(__name__, static_folder="static")
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024     # 2 MB per request is plenty for one JPEG
 engine = None
+ADMIN_KEY = ""      # set in main(); guards facilitator-only pages
 log_lock = threading.Lock()
 
 
@@ -36,6 +42,13 @@ def pid_arg():
         return FaceEngine.check_pid(request.args.get("pid", ""))
     except ValueError:
         abort(400, "bad participant id")
+
+
+def require_key():
+    """Facilitator-only routes need ?key=... (the app may be reachable through a tunnel)."""
+    given = request.args.get("key", "") or request.headers.get("X-Admin-Key", "")
+    if not hmac.compare_digest(given.encode(), ADMIN_KEY.encode()):
+        abort(403, "facilitator key required")
 
 
 def frame():
@@ -53,6 +66,7 @@ def index():
 
 @app.get("/setup")
 def setup():
+    require_key()
     return send_from_directory(app.static_folder, "setup.html")
 
 
@@ -96,6 +110,7 @@ def delete():
 
 @app.post("/api/delete_all")
 def delete_all():
+    require_key()
     return jsonify({"deleted_files": engine.delete_all()})
 
 
@@ -104,6 +119,42 @@ def password():
     body = request.get_json(silent=True) or {}
     ok = body.get("id", "").strip().upper() == DEMO_ID and body.get("password") == DEMO_PASSWORD
     return jsonify({"ok": ok})
+
+
+# ---------- study check-in ----------
+def clean_cell(text, limit):
+    """Trim, cap length, and stop spreadsheet formula injection (=, +, -, @ at the start)."""
+    text = " ".join(str(text).split())[:limit]
+    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
+
+
+@app.post("/api/participant")
+def participant():
+    pid = pid_arg()
+    body = request.get_json(silent=True) or {}
+    name, roll = clean_cell(body.get("name", ""), 60), clean_cell(body.get("roll", ""), 20)
+    if len(name) < 2 or len(roll) < 2:
+        abort(400, "name and roll number are required")
+    row = {"server_time": time.strftime("%Y-%m-%d %H:%M:%S"), "pid": pid,
+           "mode": "basic" if body.get("mode") == "basic" else "guided", "name": name, "roll": roll}
+    with log_lock:
+        new = not PART_FILE.exists()
+        with open(PART_FILE, "a", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=PART_FIELDS)
+            if new:
+                w.writeheader()
+            w.writerow(row)
+        PART_FILE.chmod(0o600)          # owner-only: it holds real names
+    return jsonify({"ok": True})
+
+
+@app.get("/api/participants.csv")
+def participants_download():
+    require_key()
+    if not PART_FILE.exists():
+        abort(404, "no participants yet")
+    return send_file(PART_FILE, mimetype="text/csv", as_attachment=True,
+                     download_name="participants.csv")
 
 
 # ---------- study log ----------
@@ -124,6 +175,7 @@ def log_event():
 
 @app.get("/api/log.csv")
 def log_download():
+    require_key()
     if not LOG_FILE.exists():
         abort(404, "no log yet")
     return send_file(LOG_FILE, mimetype="text/csv", as_attachment=True,
@@ -131,11 +183,12 @@ def log_download():
 
 
 def main():
-    global engine
+    global engine, ADMIN_KEY
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=str(Path.home() / "face-verifier" / "models"),
                     help="folder with yunet.onnx and sface.onnx")
     ap.add_argument("--port", type=int, default=5000)
+    ap.add_argument("--key", default="", help="facilitator key (random if not given)")
     args = ap.parse_args()
     models = Path(args.models).expanduser()
     for name in ("yunet.onnx", "sface.onnx"):
@@ -143,7 +196,9 @@ def main():
             raise SystemExit(f"Missing model: {models / name}")
     DATA.mkdir(exist_ok=True)
     engine = FaceEngine(models, DATA)
-    print(f"Open http://127.0.0.1:{args.port}/setup")
+    ADMIN_KEY = args.key or secrets.token_urlsafe(9)
+    print(f"Facilitator page: http://127.0.0.1:{args.port}/setup?key={ADMIN_KEY}")
+    print("Keep this key private. Participants only get links made on that page.")
     # 127.0.0.1 only: the camera page must be on localhost (browsers allow
     # camera access on localhost without HTTPS), and nobody else on the network can reach it.
     app.run(host="127.0.0.1", port=args.port, threaded=True)
