@@ -43,7 +43,7 @@ body.mode-basic .g-only, body.mode-guided .b-only { display: none !important; }
 
 /* Cards */
 main { display: flex; justify-content: center; padding: 48px 16px 64px; }
-.card { width: 560px; background: var(--surface); border: 1px solid var(--border);
+.card { width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--border);
   border-radius: 12px; padding: 32px; display: flex; flex-direction: column; gap: 24px; }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .home { display: flex; flex-direction: column; gap: 32px; }
@@ -75,7 +75,7 @@ input[type=text], input[type=password] { height: 48px; border: 1px solid var(--b
 .pw-wrap button { position: absolute; right: 4px; top: 2px; height: 44px; background: none; border: none;
   color: var(--primary); font-size: 14px; }
 .check { display: flex; gap: 12px; align-items: center; }
-.check input { width: 24px; height: 24px; accent-color: var(--primary); }
+.check input { flex: none; width: 24px; height: 24px; accent-color: var(--primary); }
 
 /* Toggles */
 .toggles { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
@@ -98,7 +98,7 @@ input[type=text], input[type=password] { height: 48px; border: 1px solid var(--b
 .consent-row .icon { width: 24px; flex: none; color: var(--primary); font-weight: 700; }
 
 /* Camera panel */
-.camera { position: relative; width: 496px; height: 372px; border-radius: 12px; overflow: hidden;
+.camera { position: relative; width: 100%; max-width: 496px; aspect-ratio: 4 / 3; max-height: 60vh; border-radius: 12px; overflow: hidden;
   background: #1A1A1A; align-self: center; }
 .camera video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .camera canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -119,9 +119,27 @@ input[type=text], input[type=password] { height: 48px; border: 1px solid var(--b
 
 /* Modal */
 .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; }
-.modal { width: 480px; background: var(--surface); border-radius: 12px; padding: 32px; display: flex; flex-direction: column; gap: 24px; border: 1px solid var(--border); }
+.modal { width: calc(100% - 32px); max-width: 480px; max-height: 90vh; overflow-y: auto; background: var(--surface); border-radius: 12px; padding: 32px; display: flex; flex-direction: column; gap: 24px; border: 1px solid var(--border); }
 .modal .btns { display: flex; flex-direction: column; gap: 12px; }
 
 /* Setup page */
 .setup label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
 .setup .radio { display: flex; gap: 24px; font-weight: 400; }
+
+/* ---------- Phones and small screens ---------- */
+@media (max-width: 600px) {
+  .topbar { height: auto; min-height: 56px; padding: 8px 16px; flex-wrap: wrap; gap: 4px; }
+  .brand { font-size: 20px; line-height: 28px; }
+  .tag { font-size: 12px; line-height: 16px; padding: 2px 8px; }
+  main { padding: 16px 12px 32px; }
+  .card { padding: 20px 16px; gap: 20px; border-radius: 10px; }
+  h1 { font-size: 24px; line-height: 32px; }
+  h2 { font-size: 20px; line-height: 28px; }
+  .card-head { flex-direction: column; gap: 12px; }      /* toggles go under the heading */
+  .toggles { align-items: flex-start; flex-direction: row; flex-wrap: wrap; gap: 4px 16px; }
+  .guidance { font-size: 18px; line-height: 26px; }
+  .home-row { gap: 16px; }
+  .modal { padding: 20px 16px; gap: 20px; }
+  .setup .radio { flex-wrap: wrap; gap: 12px 24px; }
+  .btn-text { align-self: stretch; text-align: left; }   /* bigger tap area */
+}
