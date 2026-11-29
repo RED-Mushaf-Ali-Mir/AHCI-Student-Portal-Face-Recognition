@@ -22,8 +22,27 @@
 
 <main>
 
+<!-- ================= 00 STUDY CHECK-IN (not part of the portal design) ================= -->
+<section id="s-participant" class="card screen hidden">
+  <h1>Study check-in</h1>
+  <p>Before you try the demo, tell us who you are. This is only used to show our course evaluator who took part.</p>
+  <form id="pt-form" class="stack" novalidate>
+    <label class="field" id="pt-name-field">Full name
+      <input type="text" id="pt-name" autocomplete="name" maxlength="60" required>
+    </label>
+    <label class="field" id="pt-roll-field">Roll number
+      <input type="text" id="pt-roll" autocomplete="off" maxlength="20" required placeholder="e.g. 24P-0582">
+    </label>
+    <label class="check"><input type="checkbox" id="pt-agree">
+      <span>I agree to take part. I understand my name is stored separately from my face data and test results, and I can stop at any time.</span></label>
+    <p id="pt-error" class="field-error hidden" role="alert"></p>
+    <button type="submit" class="btn btn-primary">Start the demo</button>
+  </form>
+  <p class="small muted">Your name and roll number are never shown in the demo or saved with your face data.</p>
+</section>
+
 <!-- ================= 01 WELCOME ================= -->
-<section id="s-welcome" class="card screen">
+<section id="s-welcome" class="card screen hidden">
   <div class="card-head">
     <h1>Sign in to UniPortal</h1>
     <div class="toggles g-only">

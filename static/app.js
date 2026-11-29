@@ -58,7 +58,11 @@ async function startCamera() {
     log("camera_error", e.name);
     return false;
   }
-  $$(".camera video").forEach((v) => { v.srcObject = stream; });
+  $$(".camera video").forEach((v) => {
+    v.srcObject = stream;
+    // phones often give a portrait stream: shape the preview box to match, so the face box lines up
+    v.onloadedmetadata = () => { if (v.videoWidth) v.parentElement.style.aspectRatio = `${v.videoWidth} / ${v.videoHeight}`; };
+  });
   $$(".cam-msg").forEach((m) => m.classList.add("hidden"));
   return true;
 }
@@ -75,7 +79,10 @@ async function grab() {                        // one JPEG frame, NOT mirrored (
   const video = $(`#s-${S.screen} video`);
   for (let i = 0; video && video.readyState < 2 && i < 30; i++) await sleep(100);   // wait up to 3 s for the camera
   if (!video || video.readyState < 2) return null;
-  grabCanvas.getContext("2d").drawImage(video, 0, 0, 640, 480);
+  // keep the camera's real shape (portrait on phones), longest side at most 640 px
+  const k = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+  grabCanvas.width = Math.round(video.videoWidth * k); grabCanvas.height = Math.round(video.videoHeight * k);
+  grabCanvas.getContext("2d").drawImage(video, 0, 0, grabCanvas.width, grabCanvas.height);
   return new Promise((res) => grabCanvas.toBlob(res, "image/jpeg", 0.85));
 }
 
@@ -413,6 +420,26 @@ document.addEventListener("keydown", (e) => {             // Esc closes any open
   if (e.key === "Escape") $$(".overlay").forEach((o) => o.classList.add("hidden"));
 });
 
+// ---------------------------------------------------------------- study check-in (mandatory)
+const REG_KEY = `registered-${S.pid}`;
+const isRegistered = () => { try { return sessionStorage.getItem(REG_KEY) === "1"; } catch { return false; } };
+
+$("#pt-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("#pt-name").value.trim(), roll = $("#pt-roll").value.trim();
+  const err = (msg) => { $("#pt-error").textContent = msg; $("#pt-error").classList.remove("hidden"); announce(msg, true); };
+  $("#pt-name-field").classList.toggle("error", name.length < 2);
+  $("#pt-roll-field").classList.toggle("error", roll.length < 2);
+  if (name.length < 2 || roll.length < 2) return err("Please enter your full name and roll number.");
+  if (!$("#pt-agree").checked) return err("Please tick the box to agree before starting.");
+  const r = await fetch(q("/api/participant"), { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, roll, mode: S.mode }) }).catch(() => null);
+  if (!r || !r.ok) return err("Could not save your check-in. Please try again.");
+  try { sessionStorage.setItem(REG_KEY, "1"); } catch {}
+  log("participant_registered");                 // the log never contains the name
+  show("welcome", { reason: "checked_in" });
+});
+
 renderCount(0);
 log("session_start", { forceFail: S.forceFail, ua: navigator.userAgent.slice(0, 80) });
-show("welcome");
+show(isRegistered() ? "welcome" : "participant");
