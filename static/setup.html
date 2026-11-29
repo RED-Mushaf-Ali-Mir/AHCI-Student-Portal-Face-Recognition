@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study setup (facilitator)</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/static/style.css">
@@ -20,24 +21,41 @@
     </div></div>
   <label class="check"><input type="checkbox" id="fail" checked>
     <span>Make the first face sign-in fail (recovery task)</span></label>
-  <button class="btn btn-primary" id="start">Start session</button>
+  <button class="btn btn-primary" id="start">Start session here</button>
+  <button class="btn btn-secondary" id="link">Copy link for a remote participant</button>
+  <p class="small" id="linkout"></p>
   <div class="banner info"><span class="icon">i</span>
     <div><p class="strong">Demo password account</p><p>Student ID: DEMO-001 · Password: demo1234</p></div></div>
   <h2>Privacy</h2>
   <button class="btn btn-secondary" id="del-one">Delete this participant's face data</button>
   <button class="btn btn-secondary" id="del-all">Delete ALL face data</button>
-  <a class="btn-text" href="/api/log.csv">Download study log (CSV)</a>
+  <a class="btn-text" id="logdl" href="#">Download study log (CSV)</a>
+  <a class="btn-text" id="ptdl" href="#">Download participant list (names, CSV)</a>
   <p class="small" id="msg" aria-live="polite"></p>
 </section>
 </main>
 <script>
 const $ = (s) => document.querySelector(s);
 const pid = () => $("#pid").value.trim();
+const KEY = new URLSearchParams(location.search).get("key") || "";
+$("#logdl").href = `/api/log.csv?key=${encodeURIComponent(KEY)}`;
+$("#ptdl").href = `/api/participants.csv?key=${encodeURIComponent(KEY)}`;
+const rand = () => Math.random().toString(36).slice(2, 6);
 const ok = () => /^[A-Za-z0-9_-]{1,20}$/.test(pid()) || ($("#msg").textContent = "Invalid participant ID.", false);
 $("#start").onclick = () => {
   if (!ok()) return;
   const mode = document.querySelector("input[name=mode]:checked").value;
   location.href = `/?pid=${encodeURIComponent(pid())}&mode=${mode}&fail=${$("#fail").checked ? 1 : 0}`;
+};
+$("#link").onclick = async () => {
+  if (!ok()) return;
+  const mode = document.querySelector("input[name=mode]:checked").value;
+  // random suffix so one participant cannot guess another's ID
+  const id = `${pid()}-${rand()}`.slice(0, 20);
+  const url = `${location.origin}/?pid=${encodeURIComponent(id)}&mode=${mode}&fail=${$("#fail").checked ? 1 : 0}`;
+  $("#linkout").textContent = url;
+  try { await navigator.clipboard.writeText(url); $("#msg").textContent = `Copied link for ${id} (${mode}).`; }
+  catch { $("#msg").textContent = "Copy the link above by hand."; }
 };
 $("#del-one").onclick = async () => {
   if (!ok()) return;
@@ -46,7 +64,7 @@ $("#del-one").onclick = async () => {
 };
 $("#del-all").onclick = async () => {
   if (!confirm("Delete face data for ALL participants?")) return;
-  const r = await (await fetch("/api/delete_all", { method: "POST" })).json();
+  const r = await (await fetch(`/api/delete_all?key=${encodeURIComponent(KEY)}`, { method: "POST" })).json();
   $("#msg").textContent = `Deleted ${r.deleted_files} face data file(s).`;
 };
 </script>
