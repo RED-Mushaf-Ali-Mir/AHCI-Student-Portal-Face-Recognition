@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Login Study</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css?v=7">
+</head>
+<body>
+<header class="topbar"><span class="brand">Face Login Study</span>
+  <span class="right"><span class="tag">HCI course study</span></span></header>
+<main>
+<section class="card" id="menu">
+  <h1>Try both versions</h1>
+  <p>There are two versions of the same sign-in. Please try <strong>both</strong>: Version 1 first, then Version 2.
+     Each takes about 5 minutes. Use this same browser tab and come back here with
+     <strong>Study menu</strong> (top right) when you finish one.</p>
+  <ol class="stack" id="steps">
+    <li><p class="strong">Version 1 — Basic <span class="small muted" id="done-B"></span></p>
+      <a class="btn btn-primary" id="go-B" href="#">Open Version 1 (Basic)</a></li>
+    <li><p class="strong">Version 2 — Guided <span class="small muted" id="done-G"></span></p>
+      <a class="btn btn-primary" id="go-G" href="#">Open Version 2 (Guided)</a></li>
+    <li id="formstep"><p class="strong">Then: the questionnaire</p>
+      <p>After both versions, fill in the short form (about 5 minutes).</p></li>
+  </ol>
+  <div class="banner info"><span class="icon" aria-hidden="true">i</span>
+    <div><p class="strong">If you get stuck</p>
+    <p>Demo password account: Student ID <strong>DEMO-001</strong>, password <strong>demo1234</strong>.</p></div></div>
+  <p class="small muted" id="idline"></p>
+</section>
+<section class="card hidden" id="bad">
+  <h1>This link is not complete</h1>
+  <p>Please open the exact link the researchers sent you.</p>
+</section>
+</main>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const q = new URLSearchParams(location.search);
+const id = q.get("p") || "";
+const fail = q.get("fail") === "0" ? 0 : 1;
+if (!/^[A-Za-z0-9_-]{1,17}$/.test(id)) {
+  $("#menu").classList.add("hidden"); $("#bad").classList.remove("hidden");
+} else {
+  for (const [tag, mode] of [["B", "basic"], ["G", "guided"]]) {
+    const pid = `${id}-${tag}`;
+    const a = $(`#go-${tag}`);
+    a.href = `/?pid=${encodeURIComponent(pid)}&mode=${mode}&fail=${fail}`;
+    // remember (in this tab only) which versions were opened, to show a tick
+    let opened = false;
+    try { opened = sessionStorage.getItem(`opened-${pid}`) === "1"; } catch {}
+    if (opened) { $(`#done-${tag}`).textContent = "✓ opened"; a.className = "btn btn-secondary"; }
+    a.addEventListener("click", () => { try { sessionStorage.setItem(`opened-${pid}`, "1"); } catch {} });
+  }
+  $("#idline").textContent = `Your study code: ${id}`;
+  fetch("/api/config").then((r) => r.json()).then(({ form_url }) => {
+    if (!form_url) return;
+    const a = document.createElement("a");
+    a.className = "btn btn-secondary"; a.href = form_url; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "Open the questionnaire";
+    $("#formstep").appendChild(a);
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>

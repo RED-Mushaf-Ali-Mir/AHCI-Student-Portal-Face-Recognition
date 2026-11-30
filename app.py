@@ -15,7 +15,7 @@ import threading
 import time
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, request, send_file, send_from_directory
+from flask import Flask, abort, jsonify, redirect, request, send_file, send_from_directory
 
 from face_engine import MATCH_THRESHOLD, SAMPLES, FaceEngine
 
@@ -33,7 +33,18 @@ DEMO_ID, DEMO_PASSWORD = "DEMO-001", "demo1234"
 app = Flask(__name__, static_folder="static")
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024     # 2 MB per request is plenty for one JPEG
 engine = None
-ADMIN_KEY = ""      # set in main(); guards facilitator-only pages
+
+
+@app.after_request
+def no_cache(resp):
+    """Never let the browser or Cloudflare's tunnel keep an old copy of a page or script.
+    (An old app.js with a new index.html breaks the screens in confusing ways.)"""
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+ADMIN_KEY = ""
+FORM_URL = ""        # Google Form link shown on the study menu (set with --form)      # set in main(); guards facilitator-only pages
 log_lock = threading.Lock()
 
 
@@ -61,7 +72,34 @@ def frame():
 # ---------- pages ----------
 @app.get("/")
 def index():
+    # A plain link with no participant code (e.g. just the tunnel address) goes to the
+    # study menu, where people choose Version 1 (Basic) or Version 2 (Guided).
+    if not request.args.get("pid"):
+        return redirect("/join")
     return send_from_directory(app.static_folder, "index.html")
+
+
+@app.get("/start")
+def start():
+    """Participant's study menu: Basic and Guided in their assigned order."""
+    return send_from_directory(app.static_folder, "start.html")
+
+
+@app.get("/join")
+def join():
+    """One shared link for everyone: gives each new visitor the next participant code
+    (P01, P02, ...) and sends them to their study menu, where they open Version 1 and Version 2."""
+    counter = DATA / "next_id.txt"
+    with log_lock:
+        n = int(counter.read_text() or 0) + 1 if counter.exists() else 1
+        counter.write_text(str(n))
+    code = f"P{n:02d}-{secrets.token_hex(2)}"     # random part: nobody can guess another's code
+    return redirect(f"/start?p={code}&fail=1")
+
+
+@app.get("/api/config")
+def config():
+    return jsonify({"form_url": FORM_URL})
 
 
 @app.get("/setup")
@@ -183,12 +221,13 @@ def log_download():
 
 
 def main():
-    global engine, ADMIN_KEY
+    global engine, ADMIN_KEY, FORM_URL
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=str(Path.home() / "face-verifier" / "models"),
                     help="folder with yunet.onnx and sface.onnx")
     ap.add_argument("--port", type=int, default=5000)
     ap.add_argument("--key", default="", help="facilitator key (random if not given)")
+    ap.add_argument("--form", default="", help="Google Form share link, shown after both versions")
     args = ap.parse_args()
     models = Path(args.models).expanduser()
     for name in ("yunet.onnx", "sface.onnx"):
@@ -197,6 +236,7 @@ def main():
     DATA.mkdir(exist_ok=True)
     engine = FaceEngine(models, DATA)
     ADMIN_KEY = args.key or secrets.token_urlsafe(9)
+    FORM_URL = args.form if args.form.startswith("https://") else ""
     print(f"Facilitator page: http://127.0.0.1:{args.port}/setup?key={ADMIN_KEY}")
     print("Keep this key private. Participants only get links made on that page.")
     # 127.0.0.1 only: the camera page must be on localhost (browsers allow

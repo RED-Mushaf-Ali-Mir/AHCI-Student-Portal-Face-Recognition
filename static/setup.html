@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study setup (facilitator)</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=7">
 </head>
 <body>
 <header class="topbar"><span class="brand">Study setup — facilitator only</span></header>
@@ -19,10 +19,14 @@
       <label><input type="radio" name="mode" value="basic"> Basic</label>
       <label><input type="radio" name="mode" value="guided" checked> Guided</label>
     </div></div>
+  <p class="small">The condition above is only for "Start session here". Remote study links include both versions.</p>
   <label class="check"><input type="checkbox" id="fail" checked>
     <span>Make the first face sign-in fail (recovery task)</span></label>
   <button class="btn btn-primary" id="start">Start session here</button>
-  <button class="btn btn-secondary" id="link">Copy link for a remote participant</button>
+  <h2>Remote participant</h2>
+  <label>Public address (the https://....trycloudflare.com link from the tunnel)
+    <input type="url" id="pub" placeholder="https://xxxx.trycloudflare.com"></label>
+  <button class="btn btn-secondary" id="link">Copy study link for one person (menu with both versions)</button>
   <p class="small" id="linkout"></p>
   <div class="banner info"><span class="icon">i</span>
     <div><p class="strong">Demo password account</p><p>Student ID: DEMO-001 · Password: demo1234</p></div></div>
@@ -41,6 +45,8 @@ const KEY = new URLSearchParams(location.search).get("key") || "";
 $("#logdl").href = `/api/log.csv?key=${encodeURIComponent(KEY)}`;
 $("#ptdl").href = `/api/participants.csv?key=${encodeURIComponent(KEY)}`;
 const rand = () => Math.random().toString(36).slice(2, 6);
+try { $("#pub").value = localStorage.getItem("pub") || ""; } catch {}
+const pub = () => $("#pub").value.trim().replace(/\/+$/, "");
 const ok = () => /^[A-Za-z0-9_-]{1,20}$/.test(pid()) || ($("#msg").textContent = "Invalid participant ID.", false);
 $("#start").onclick = () => {
   if (!ok()) return;
@@ -49,12 +55,13 @@ $("#start").onclick = () => {
 };
 $("#link").onclick = async () => {
   if (!ok()) return;
-  const mode = document.querySelector("input[name=mode]:checked").value;
-  // random suffix so one participant cannot guess another's ID
-  const id = `${pid()}-${rand()}`.slice(0, 20);
-  const url = `${location.origin}/?pid=${encodeURIComponent(id)}&mode=${mode}&fail=${$("#fail").checked ? 1 : 0}`;
+  if (!/^https:\/\/[^\s/]+$/.test(pub())) { $("#msg").textContent = "Paste the tunnel's https:// address first."; return; }
+  try { localStorage.setItem("pub", pub()); } catch {}
+  // random suffix so one participant cannot guess another's ID; -B / -G is added per version
+  const id = `${pid()}-${rand()}`.slice(0, 17);
+  const url = `${pub()}/start?p=${encodeURIComponent(id)}&fail=${$("#fail").checked ? 1 : 0}`;
   $("#linkout").textContent = url;
-  try { await navigator.clipboard.writeText(url); $("#msg").textContent = `Copied link for ${id} (${mode}).`; }
+  try { await navigator.clipboard.writeText(url); $("#msg").textContent = `Copied link for ${id}.`; }
   catch { $("#msg").textContent = "Copy the link above by hand."; }
 };
 $("#del-one").onclick = async () => {

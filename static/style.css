@@ -143,3 +143,7 @@ input[type=text], input[type=password] { height: 48px; border: 1px solid var(--b
   .setup .radio { flex-wrap: wrap; gap: 12px 24px; }
   .btn-text { align-self: stretch; text-align: left; }   /* bigger tap area */
 }
+
+/* links styled as buttons (study menu) */
+a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; min-height: 48px; margin-top: 8px; }
+#steps li { margin-bottom: 16px; }

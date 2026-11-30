@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UniPortal (Demo)</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=7">
 </head>
 <body class="mode-guided">
 
@@ -13,6 +13,7 @@
   <span class="brand">UniPortal (Demo)</span>
   <span class="right">
     <button id="signout" class="btn-text hidden" data-log="sign_out">Sign out</button>
+    <a id="studymenu" class="btn-text hidden" href="#">Study menu</a>
     <span class="tag">Demo system — not a real university account</span>
   </span>
 </header>
@@ -34,11 +35,11 @@
       <input type="text" id="pt-roll" autocomplete="off" maxlength="20" required placeholder="e.g. 24P-0582">
     </label>
     <label class="check"><input type="checkbox" id="pt-agree">
-      <span>I agree to take part. I understand my name is stored separately from my face data and test results, and I can stop at any time.</span></label>
+      <span>I agree to take part. I understand my name is stored separately from my test results and face template, and I can stop at any time.</span></label>
     <p id="pt-error" class="field-error hidden" role="alert"></p>
     <button type="submit" class="btn btn-primary">Start the demo</button>
   </form>
-  <p class="small muted">Your name and roll number are never shown in the demo or saved with your face data.</p>
+  <p class="small muted">Your name and roll number are never shown in the demo or saved with your face template.</p>
 </section>
 
 <!-- ================= 01 WELCOME ================= -->
@@ -52,10 +53,14 @@
   </div>
   <p class="b-only">Use your face or your password.</p>
   <p class="g-only">Choose how you want to sign in. You can switch at any time.</p>
-  <div class="stack">
-    <button class="btn btn-primary" data-go="login" data-log="welcome_face">Sign in with face</button>
-    <p class="small muted g-only">Takes about 5 seconds. Your face data stays on this computer.</p>
+  <div class="banner info hidden" id="w-note">
+    <span class="icon" aria-hidden="true">i</span>
+    <div><p class="strong">New here? Set up face login first.</p>
+    <p>Face sign-in only works after setup. Setup takes about a minute.</p></div>
   </div>
+  <button class="btn btn-primary" id="w-setup" data-go="consent" data-log="welcome_setup">Set up face login</button>
+  <button class="btn btn-secondary" id="w-face" data-go="login" data-log="welcome_face">Sign in with face</button>
+  <p class="small muted g-only">No photo or video of your face is ever saved.</p>
   <button class="btn-text small b-only" data-go="password" data-log="welcome_password">Use password</button>
   <button class="btn btn-secondary g-only" data-go="password" data-log="welcome_password">Sign in with password</button>
   <div class="banner info g-only">
@@ -63,7 +68,6 @@
     <div><p class="strong">Wearing a niqab, mask or face covering?</p>
     <p>Password sign-in works the same and is always available.</p></div>
   </div>
-  <button class="btn-text" data-go="consent" data-log="welcome_setup">First time? Set up face login</button>
   <button class="btn-text small g-only" data-help>Need help?</button>
 </section>
 
@@ -71,12 +75,12 @@
 <section id="s-consent" class="card screen hidden">
   <h2 class="b-only">Face login setup</h2>
   <h1 class="g-only">Before we set up face login</h1>
-  <p class="b-only">We will store a face template to sign you in.</p>
+  <p class="b-only">We will store a face template (numbers, not a photo) to sign you in.</p>
   <div class="stack g-only">
-    <div class="consent-row"><span class="icon" aria-hidden="true">▤</span><p><span class="strong">What we save:</span> 5 face templates — lists of numbers, not photos.</p></div>
-    <div class="consent-row"><span class="icon" aria-hidden="true">▭</span><p><span class="strong">Where:</span> Only on this computer. Nothing is uploaded.</p></div>
+    <div class="consent-row"><span class="icon" aria-hidden="true">▤</span><p><span class="strong">What we save:</span> No photos or video. Only 5 face templates: short lists of numbers made from your face, which cannot be turned back into a picture of you.</p></div>
+    <div class="consent-row"><span class="icon" aria-hidden="true">▭</span><p><span class="strong">Where:</span> Only on the researchers' laptop, never on a cloud service. Camera images are checked in memory and thrown away straight after.</p></div>
     <div class="consent-row"><span class="icon" aria-hidden="true">◆</span><p><span class="strong">Why:</span> Only to check it is you when you sign in.</p></div>
-    <div class="consent-row"><span class="icon" aria-hidden="true">✕</span><p><span class="strong">Your control:</span> Delete it any time in Settings. Password sign-in always works.</p></div>
+    <div class="consent-row"><span class="icon" aria-hidden="true">✕</span><p><span class="strong">Your control:</span> Delete your templates any time with one button. Password sign-in always works.</p></div>
   </div>
   <div class="banner info g-only">
     <span class="icon" aria-hidden="true">i</span>
@@ -132,9 +136,15 @@
     <h1 class="g-only">Sign in with your face</h1>
     <div class="toggles g-only"><label class="toggle"><input type="checkbox" data-toggle="speech"> Spoken guidance</label></div>
   </div>
+  <div class="banner warning hidden" id="login-nosetup">
+    <span class="icon" aria-hidden="true">!</span>
+    <div><p class="strong">Face login is not set up yet</p>
+    <p>Set it up first (about a minute), or sign in with your password.</p></div>
+  </div>
+  <button class="btn btn-primary hidden" id="login-setup" data-go="consent" data-log="login_go_setup">Set up face login</button>
   <div class="guidance g-only" data-guidance></div>
-  <div class="camera"><video autoplay playsinline muted></video><canvas></canvas><div class="cam-msg">Starting camera…</div></div>
-  <p class="small muted g-only">Checking starts automatically. No photo is saved.</p>
+  <div class="camera" id="login-cam"><video autoplay playsinline muted></video><canvas></canvas><div class="cam-msg">Starting camera…</div></div>
+  <p class="small muted g-only" id="login-note">Checking starts automatically. No photo is saved.</p>
   <button id="verify" class="btn btn-primary b-only" data-log="verify">Verify</button>
   <button class="btn-text small b-only" data-go="password" data-log="login_password">Use password</button>
   <button class="btn btn-secondary g-only" data-go="password" data-log="login_password">Sign in with password instead</button>
@@ -162,6 +172,7 @@
   <button class="btn btn-primary" data-go="login" data-log="try_again">Try again</button>
   <button class="btn-text small b-only" data-go="password" data-log="failed_password">Use password</button>
   <button class="btn btn-secondary g-only" data-go="password" data-log="failed_password">Sign in with password instead</button>
+  <button class="btn-text" data-go="consent" data-log="failed_setup_again">Set up face login again</button>
   <p class="small muted g-only" id="attempt-text"></p>
 </section>
 
@@ -248,6 +259,6 @@
   </div>
 </div>
 
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=7"></script>
 </body>
 </html>

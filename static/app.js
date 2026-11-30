@@ -165,6 +165,16 @@ async function show(name, opts = {}) {
 
 // ---------------------------------------------------------------- screen logic
 const ENTER = {
+  async welcome() {
+    // setup is the main action until a face is enrolled, then face sign-in is
+    let enrolled = false;
+    try { enrolled = (await (await fetch(q("/api/status"))).json()).enrolled; } catch {}
+    $("#w-note").classList.toggle("hidden", enrolled);
+    $("#w-setup").className = enrolled ? "btn-text" : "btn btn-primary";
+    $("#w-setup").textContent = enrolled ? "Set up face login again" : "Set up face login";
+    $("#w-face").className = enrolled ? "btn btn-primary" : "btn btn-secondary";
+  },
+
   consent() {
     $("#consent-check").checked = false;
     $("#consent-go").disabled = true;
@@ -211,7 +221,11 @@ const ENTER = {
   async login() {
     $("#verify").disabled = true;              // enabled once the camera is running
     const st = await (await fetch(q("/api/status"))).json();
-    if (!st.enrolled) { show("consent", { reason: "not_enrolled" }); return; }
+    // not set up yet: say so plainly instead of silently jumping elsewhere
+    for (const id of ["#login-nosetup", "#login-setup"]) $(id).classList.toggle("hidden", st.enrolled);
+    for (const id of ["#login-cam", "#login-note", "#verify"]) $(id).classList.toggle("hidden", !st.enrolled);
+    $("#s-login [data-guidance]").classList.toggle("hidden", !st.enrolled);
+    if (!st.enrolled) { log("login_not_set_up"); announce("Face login is not set up yet.", true); return; }
     if (!(await startCamera())) return;
     $("#verify").disabled = false;
     if (!G()) return;                          // Basic waits for the Verify button
@@ -421,7 +435,15 @@ document.addEventListener("keydown", (e) => {             // Esc closes any open
 });
 
 // ---------------------------------------------------------------- study check-in (mandatory)
-const REG_KEY = `registered-${S.pid}`;
+// P03-k7f2-B and P03-k7f2-G are the same person: check in once for both versions
+const BASE_ID = S.pid.replace(/-[BG]$/, "");
+const REG_KEY = `registered-${BASE_ID}`;
+if (BASE_ID !== S.pid) {
+  const m = $("#studymenu");
+  m.href = `/start?p=${encodeURIComponent(BASE_ID)}&fail=${S.forceFail ? 1 : 0}`;
+  m.classList.remove("hidden");
+  m.addEventListener("click", () => log("click", "study_menu"));
+}
 const isRegistered = () => { try { return sessionStorage.getItem(REG_KEY) === "1"; } catch { return false; } };
 
 $("#pt-form").addEventListener("submit", async (e) => {
