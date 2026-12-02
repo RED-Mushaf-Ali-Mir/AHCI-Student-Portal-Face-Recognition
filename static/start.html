@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Face Login Study</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/style.css?v=7">
+<link rel="stylesheet" href="/static/style.css?v=8">
 </head>
 <body>
 <header class="topbar"><span class="brand">Face Login Study</span>
@@ -21,8 +21,6 @@
       <a class="btn btn-primary" id="go-B" href="#">Open Version 1 (Basic)</a></li>
     <li><p class="strong">Version 2 — Guided <span class="small muted" id="done-G"></span></p>
       <a class="btn btn-primary" id="go-G" href="#">Open Version 2 (Guided)</a></li>
-    <li id="formstep"><p class="strong">Then: the questionnaire</p>
-      <p>After both versions, fill in the short form (about 5 minutes).</p></li>
   </ol>
   <div class="banner info"><span class="icon" aria-hidden="true">i</span>
     <div><p class="strong">If you get stuck</p>
@@ -54,13 +52,6 @@ if (!/^[A-Za-z0-9_-]{1,17}$/.test(id)) {
     a.addEventListener("click", () => { try { sessionStorage.setItem(`opened-${pid}`, "1"); } catch {} });
   }
   $("#idline").textContent = `Your study code: ${id}`;
-  fetch("/api/config").then((r) => r.json()).then(({ form_url }) => {
-    if (!form_url) return;
-    const a = document.createElement("a");
-    a.className = "btn btn-secondary"; a.href = form_url; a.target = "_blank"; a.rel = "noopener";
-    a.textContent = "Open the questionnaire";
-    $("#formstep").appendChild(a);
-  }).catch(() => {});
 }
 </script>
 </body>
