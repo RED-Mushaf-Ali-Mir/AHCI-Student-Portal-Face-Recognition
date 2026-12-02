@@ -1,7 +1,7 @@
 """app.py - Flask server for the HCI face-login prototype (Basic vs Guided).
 
 Run:  python app.py --models ~/face-verifier/models
-Then open http://127.0.0.1:5000/setup  (facilitator page)
+Then open the facilitator link it prints. Participants use the shared link (/ or /join).
 
 The browser sends camera frames as JPEG to /api/*. Frames are processed in
 memory and never written to disk. Only enrollment embeddings (data/faces/,
@@ -23,9 +23,9 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 LOG_FILE = DATA / "study_log.csv"
 LOG_FIELDS = ["server_time", "client_ms", "pid", "mode", "screen", "event", "detail"]
-# Who took part (proof for the evaluator). Kept in its own file, never mixed with face data or the log.
+# Who took part: anonymous check-in (code, version, time). No names or roll numbers are collected.
 PART_FILE = DATA / "participants.csv"
-PART_FIELDS = ["server_time", "pid", "mode", "name", "roll"]
+PART_FIELDS = ["server_time", "pid", "mode"]
 
 # Demo account for the password route. Never a real university account.
 DEMO_ID, DEMO_PASSWORD = "DEMO-001", "demo1234"
@@ -43,8 +43,7 @@ def no_cache(resp):
     return resp
 
 
-ADMIN_KEY = ""
-FORM_URL = ""        # Google Form link shown on the study menu (set with --form)      # set in main(); guards facilitator-only pages
+ADMIN_KEY = ""       # set in main(); guards facilitator-only pages
 log_lock = threading.Lock()
 
 
@@ -81,7 +80,7 @@ def index():
 
 @app.get("/start")
 def start():
-    """Participant's study menu: Basic and Guided in their assigned order."""
+    """Participant's study menu: Version 1 (Basic) and Version 2 (Guided)."""
     return send_from_directory(app.static_folder, "start.html")
 
 
@@ -95,11 +94,6 @@ def join():
         counter.write_text(str(n))
     code = f"P{n:02d}-{secrets.token_hex(2)}"     # random part: nobody can guess another's code
     return redirect(f"/start?p={code}&fail=1")
-
-
-@app.get("/api/config")
-def config():
-    return jsonify({"form_url": FORM_URL})
 
 
 @app.get("/setup")
@@ -159,22 +153,15 @@ def password():
     return jsonify({"ok": ok})
 
 
-# ---------- study check-in ----------
-def clean_cell(text, limit):
-    """Trim, cap length, and stop spreadsheet formula injection (=, +, -, @ at the start)."""
-    text = " ".join(str(text).split())[:limit]
-    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
-
-
+# ---------- study check-in (anonymous) ----------
 @app.post("/api/participant")
 def participant():
     pid = pid_arg()
     body = request.get_json(silent=True) or {}
-    name, roll = clean_cell(body.get("name", ""), 60), clean_cell(body.get("roll", ""), 20)
-    if len(name) < 2 or len(roll) < 2:
-        abort(400, "name and roll number are required")
+    if body.get("consent") is not True:
+        abort(400, "consent is required")
     row = {"server_time": time.strftime("%Y-%m-%d %H:%M:%S"), "pid": pid,
-           "mode": "basic" if body.get("mode") == "basic" else "guided", "name": name, "roll": roll}
+           "mode": "basic" if body.get("mode") == "basic" else "guided"}
     with log_lock:
         new = not PART_FILE.exists()
         with open(PART_FILE, "a", newline="") as f:
@@ -182,7 +169,6 @@ def participant():
             if new:
                 w.writeheader()
             w.writerow(row)
-        PART_FILE.chmod(0o600)          # owner-only: it holds real names
     return jsonify({"ok": True})
 
 
@@ -221,13 +207,12 @@ def log_download():
 
 
 def main():
-    global engine, ADMIN_KEY, FORM_URL
+    global engine, ADMIN_KEY
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=str(Path.home() / "face-verifier" / "models"),
                     help="folder with yunet.onnx and sface.onnx")
     ap.add_argument("--port", type=int, default=5000)
     ap.add_argument("--key", default="", help="facilitator key (random if not given)")
-    ap.add_argument("--form", default="", help="Google Form share link, shown after both versions")
     args = ap.parse_args()
     models = Path(args.models).expanduser()
     for name in ("yunet.onnx", "sface.onnx"):
@@ -236,9 +221,8 @@ def main():
     DATA.mkdir(exist_ok=True)
     engine = FaceEngine(models, DATA)
     ADMIN_KEY = args.key or secrets.token_urlsafe(9)
-    FORM_URL = args.form if args.form.startswith("https://") else ""
     print(f"Facilitator page: http://127.0.0.1:{args.port}/setup?key={ADMIN_KEY}")
-    print("Keep this key private. Participants only get links made on that page.")
+    print("Keep this key private. Participants use the shared link: http://127.0.0.1:%d/join" % args.port)
     # 127.0.0.1 only: the camera page must be on localhost (browsers allow
     # camera access on localhost without HTTPS), and nobody else on the network can reach it.
     app.run(host="127.0.0.1", port=args.port, threaded=True)
