@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UniPortal (Demo)</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/style.css?v=7">
+<link rel="stylesheet" href="/static/style.css?v=8">
 </head>
 <body class="mode-guided">
 
@@ -23,23 +23,17 @@
 
 <main>
 
-<!-- ================= 00 STUDY CHECK-IN (not part of the portal design) ================= -->
+<!-- ================= 00 STUDY CHECK-IN (anonymous; not part of the portal design) ================= -->
 <section id="s-participant" class="card screen hidden">
-  <h1>Study check-in</h1>
-  <p>Before you try the demo, tell us who you are. This is only used to show our course evaluator who took part.</p>
+  <h1>Before you start</h1>
+  <p>This is a short course study of two face sign-in designs. It is anonymous: we do not ask for your name,
+     and your actions are saved only under a code like P03.</p>
   <form id="pt-form" class="stack" novalidate>
-    <label class="field" id="pt-name-field">Full name
-      <input type="text" id="pt-name" autocomplete="name" maxlength="60" required>
-    </label>
-    <label class="field" id="pt-roll-field">Roll number
-      <input type="text" id="pt-roll" autocomplete="off" maxlength="20" required placeholder="e.g. 24P-0582">
-    </label>
     <label class="check"><input type="checkbox" id="pt-agree">
-      <span>I agree to take part. I understand my name is stored separately from my test results and face template, and I can stop at any time.</span></label>
+      <span>I agree to take part. I understand that no photos are saved, my face templates are deleted after the study, and I can stop at any time.</span></label>
     <p id="pt-error" class="field-error hidden" role="alert"></p>
     <button type="submit" class="btn btn-primary">Start the demo</button>
   </form>
-  <p class="small muted">Your name and roll number are never shown in the demo or saved with your face template.</p>
 </section>
 
 <!-- ================= 01 WELCOME ================= -->
@@ -259,6 +253,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=7"></script>
+<script src="/static/app.js?v=8"></script>
 </body>
 </html>
