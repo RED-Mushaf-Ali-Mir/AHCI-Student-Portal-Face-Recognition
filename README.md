@@ -1,7 +1,7 @@
 # Face Login Prototype — Basic vs Guided (HCI project)
 
 Working prototype for *Designing a Usable Face Login Interface for a Student Portal*
-(Mushaf Ali Mir 24P-0582, Aazan Noor 24P-0706).
+(Mushaf Ali Mir 24P-0582, Aazan Noor 24P-0706, Salman).
 
 One web app, two conditions, the **same** recognition backend, so any difference we measure comes from the interface:
 
@@ -19,11 +19,13 @@ Each feature and the paper behind it: see `docs/Literature Review and Research G
 app.py            Flask server: pages, face API, check-in, study log, facilitator-only routes
 face_engine.py    YuNet + SFace: guidance states, enrollment, verification, deletion
 static/
-  index.html      the 8 screens (check-in + 7 portal screens), Basic/Guided variants
+  index.html      the 8 screens (anonymous check-in + 7 portal screens), Basic/Guided variants
+  start.html      study menu: Version 1 (Basic) and Version 2 (Guided)
   app.js          camera, live guidance, retry/recovery, logging
   style.css       design tokens, high contrast, phone layout
   setup.html      facilitator page (needs the key)
-docs/             literature review, Figma guide, report material
+docs/             literature review, Figma guide, evaluation, report
+analysis/         analyze.py: study_log.csv -> results.csv, summary.csv, graphs
 data/             created at run time — NEVER committed (see "What is stored")
 ```
 
@@ -40,7 +42,7 @@ It prints a **facilitator link** like `http://127.0.0.1:5000/setup?key=XXXX`. Ke
 without it, `/setup`, "Delete ALL" and the CSV downloads return 403. A new random key is made each start
 (or pass your own with `--key`).
 
-## Remote testing (friends on their phones)
+## Remote testing (phones)
 
 Install once: the `cloudflared` .deb from Cloudflare's GitHub releases. Then, in a second terminal while the app runs:
 
@@ -48,23 +50,22 @@ Install once: the `cloudflared` .deb from Cloudflare's GitHub releases. Then, in
 cloudflared tunnel --url http://127.0.0.1:5000
 ```
 
-It prints a temporary `https://<random>.trycloudflare.com` link (HTTPS, so phone cameras work).
-
-1. Open the facilitator page, pick the participant ID and condition, press **Copy link for a remote participant**.
-2. Replace `http://127.0.0.1:5000` in that link with the trycloudflare address and send it in a **private** chat.
-3. Test only in a planned time window. When it ends: Ctrl+C the tunnel and press **Delete ALL face data**.
-
-Each run gives a new link. The link is public while open; it is protected only by being random and short-lived.
+It prints a temporary `https://<random>.trycloudflare.com` address (HTTPS, so phone cameras work).
+Share that address (or `<address>/join`). Each visitor gets the next code (P01, P02, ...) and the study menu.
+Test only in a planned time window; when it ends, press Ctrl+C and **Delete ALL face data** on the facilitator page.
 
 ## Running a session
 
-1. The participant opens their link and completes the **study check-in** (name, roll number, consent) — required.
-2. Tasks: T1 set up face login · T2 sign in with face (the first try fails on purpose) and recover ·
-   T3 sign in again · T4 find and delete face data · T5 (optional) sign in in low light.
-3. Fill in the Google Form section for that version (participant ID, SUS; privacy quiz after the **first** version only).
-4. Repeat with the other version. Counterbalance: odd IDs start Basic, even IDs start Guided.
-5. Debrief: tell them the first failure was scripted.
-6. Download **study log** and **participant list** from the facilitator page.
+1. The participant opens the shared link and gets the study menu.
+2. Version 1 (Basic), then Version 2 (Guided). Anonymous check-in (consent tick only) on the first version.
+3. Tasks in each version: T1 set up face login · T2 sign in with face (the first try fails on purpose) and recover ·
+   T3 use password if wanted · T4 find and delete face data.
+4. Debrief: tell them the first failure was scripted.
+5. Download the **study log** from the facilitator page and run the analysis:
+
+```bash
+python analysis/analyze.py data/study_log.csv analysis/out
+```
 
 ## What is stored (all under `data/`, all git-ignored)
 
@@ -72,10 +73,10 @@ Each run gives a new link. The link is public while open; it is protected only b
 | --- | --- | --- |
 | `data/faces/<pid>.npy` | 5 face embeddings (5 × 128 numbers) | mode 600; deleted from the app or the facilitator page |
 | `data/study_log.csv` | events per participant code: screens, clicks, verify results + scores, timings | no names, no images, no embeddings |
-| `data/participants.csv` | time, participant code, version, **name, roll number** | mode 600; facilitator download only; proof for the evaluator |
+| `data/participants.csv` | time, participant code, version (anonymous check-in) | facilitator download only |
 
-Camera frames are processed in memory and never written to disk. Names are kept apart from results
-(pseudonymisation): results carry only a code such as `P03-k7f2`.
+Camera frames are processed in memory and never written to disk. No names or roll numbers are collected:
+every record carries only a code such as `P03-k7f2`.
 
 ## Team git rules
 
