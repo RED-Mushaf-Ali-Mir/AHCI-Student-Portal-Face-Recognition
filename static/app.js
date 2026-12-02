@@ -1,5 +1,5 @@
 // app.js - screen flow, camera, guidance and study logging for the prototype.
-// URL: /?pid=P01&mode=guided|basic&fail=1   (set from /setup by the facilitator)
+// URL: /?pid=P01-ab12-B&mode=basic|guided&fail=1   (opened from the study menu, /start)
 "use strict";
 
 const params = new URLSearchParams(location.search);
@@ -434,7 +434,7 @@ document.addEventListener("keydown", (e) => {             // Esc closes any open
   if (e.key === "Escape") $$(".overlay").forEach((o) => o.classList.add("hidden"));
 });
 
-// ---------------------------------------------------------------- study check-in (mandatory)
+// ---------------------------------------------------------------- study check-in (anonymous, mandatory)
 // P03-k7f2-B and P03-k7f2-G are the same person: check in once for both versions
 const BASE_ID = S.pid.replace(/-[BG]$/, "");
 const REG_KEY = `registered-${BASE_ID}`;
@@ -448,17 +448,13 @@ const isRegistered = () => { try { return sessionStorage.getItem(REG_KEY) === "1
 
 $("#pt-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const name = $("#pt-name").value.trim(), roll = $("#pt-roll").value.trim();
   const err = (msg) => { $("#pt-error").textContent = msg; $("#pt-error").classList.remove("hidden"); announce(msg, true); };
-  $("#pt-name-field").classList.toggle("error", name.length < 2);
-  $("#pt-roll-field").classList.toggle("error", roll.length < 2);
-  if (name.length < 2 || roll.length < 2) return err("Please enter your full name and roll number.");
   if (!$("#pt-agree").checked) return err("Please tick the box to agree before starting.");
   const r = await fetch(q("/api/participant"), { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, roll, mode: S.mode }) }).catch(() => null);
+    body: JSON.stringify({ consent: true, mode: S.mode }) }).catch(() => null);
   if (!r || !r.ok) return err("Could not save your check-in. Please try again.");
   try { sessionStorage.setItem(REG_KEY, "1"); } catch {}
-  log("participant_registered");                 // the log never contains the name
+  log("participant_registered");
   show("welcome", { reason: "checked_in" });
 });
 
