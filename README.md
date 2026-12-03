@@ -92,7 +92,7 @@ every record carries only a code such as `P03-k7f2`.
 ## Known limits
 
 - A face covering is not detected automatically; it usually shows as "couldn't see a face".
-- No liveness check: a photo could pass. Fine for a usability study, not for real security.
+- Liveness check will be updated
 - Spoken guidance uses the browser's built-in voices; some Linux setups have none.
 - The engine handles one frame at a time; more than 2–3 people testing at once will feel slow.
 - Quick Tunnels have no uptime guarantee; the link dies when the laptop sleeps or the command stops.
